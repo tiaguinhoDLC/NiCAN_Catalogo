@@ -1,0 +1,75 @@
+{
+  "schema": "nican.vehicle/v1",
+  "vehicle": {
+    "name": "Renault Kwid 2017+ (flex) (passivo)",
+    "make": "Renault",
+    "model": "Kwid",
+    "year": 2017,
+    "fuel": "flex"
+  },
+  "profile": {
+    "id": "renault-kwid-2017-obd-passivo",
+    "revision": 1,
+    "verified": false,
+    "source": "Modo PASSIVO: so escuta (CAN listen-only), nenhum pedido periodico; a placa fica invisivel e nao acorda modulos. Serve para captura e estudo (cartao Quadros no CAN). Sem sinais: IDs proprios do fabricante so com log real (nada inventado). Envia so pelos botoes (ler falhas 03, descobrir PIDs 01 00), um envio por toque. Mesmo protocolo estimado do par renault-kwid-2017-obd-ativo; nada medido neste carro."
+  },
+  "protocol": {
+    "bus": "CAN",
+    "standard": "ISO 15765-4 (CAN 11 bits, 7DF -> 7E8..7EF), estimativa; bitrate a confirmar no carro",
+    "can": {
+      "bitrate": "auto",
+      "id_bits": 11,
+      "transport": "raw",
+      "tx_id": "7DF",
+      "rx_id": "7E8",
+      "rx_mask": "7F8",
+      "padding": "00"
+    },
+    "session": {
+      "silent_ms": 3000
+    }
+  },
+  "safe_rules": {
+    "check_services": true,
+    "allowed_services": [
+      "01",
+      "03"
+    ]
+  },
+  "wake_probe": {
+    "run": "listen",
+    "awake_if": "any_rx",
+    "timeout_ms": 300,
+    "every_s": 60
+  },
+  "messages": [],
+  "signals": [],
+  "commands": [
+    {
+      "id": "read_dtc",
+      "label": "Ler códigos de falha",
+      "description": "OBD modo 03 (7DF -> 7E8..7EF)",
+      "tx": {
+        "data": "03"
+      },
+      "rx": {
+        "prefix": "43",
+        "timeout_ms": 300
+      },
+      "decode": "obd_dtc"
+    },
+    {
+      "id": "pids",
+      "label": "Descobrir os PIDs (modo 01)",
+      "description": "Pede 01 00, 01 20 .. 01 C0 e lista os PIDs que o carro responde (so leitura), para montar um perfil novo",
+      "tx": {
+        "data": "01 00"
+      },
+      "rx": {
+        "prefix": "41",
+        "timeout_ms": 300
+      },
+      "decode": "obd_pids"
+    }
+  ]
+}

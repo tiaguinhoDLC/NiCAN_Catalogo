@@ -1,0 +1,410 @@
+{
+  "schema": "nican.vehicle/v1",
+  "vehicle": {
+    "name": "Fiat Toro 2016+ 2.0 diesel (ativo)",
+    "make": "Fiat",
+    "model": "Toro",
+    "year": 2016,
+    "fuel": "diesel"
+  },
+  "profile": {
+    "id": "fiat-toro-2016-diesel-ativo",
+    "revision": 1,
+    "verified": false,
+    "source": "Modo ATIVO: escuta e pede PIDs padrao SAE J1979 (modo 01) pelo 7DF, so com a rede falando e o motor girando (tx_gate). Inferido da norma OBD-II (ISO 15765-4); nada medido neste carro. Bitrate auto. Diesel: sem consumo pelo ar, sem etanol, sem correcao de sonda. Gateway de seguranca (SGW) da FCA: segundo o manual da Faaftech, presente na Toro 2020+ e em Compass e Renegade 2019+ (estimativa); deve deixar ler o modo 01 e o 03 (nao confirmado); com a tomada muda a placa nao pede nada. Tanque 60 L: autoo.com.br (Toro Volcano 2.0 diesel 2019) e fichacompleta.com.br (2021-2022), consulta em 18/12/2026 [fato de terceiros]. CAN 11 bits 500k: estimativa. Sem ID de fabricante. Servicos 01 e 03 (leitura). Par: fiat-toro-2016-diesel-passivo."
+  },
+  "protocol": {
+    "bus": "CAN",
+    "standard": "ISO 15765-4 (CAN 11 bits, 7DF -> 7E8..7EF), estimativa; bitrate a confirmar no carro",
+    "can": {
+      "bitrate": "auto",
+      "id_bits": 11,
+      "transport": "raw",
+      "tx_id": "7DF",
+      "rx_id": "7E8",
+      "rx_mask": "7F8",
+      "padding": "00"
+    },
+    "session": {
+      "silent_ms": 3000
+    }
+  },
+  "safe_rules": {
+    "check_services": true,
+    "allowed_services": [
+      "01",
+      "03"
+    ]
+  },
+  "wake_probe": {
+    "run": "listen",
+    "awake_if": "any_rx",
+    "timeout_ms": 300,
+    "every_s": 60
+  },
+  "tx_gate": {
+    "signal": "rpm",
+    "above": 400,
+    "retry_s": 30,
+    "max_retries": 10,
+    "battery_rise": true,
+    "battery_rise_v": 0.5
+  },
+  "messages": [
+    {
+      "id": "pid0c",
+      "description": "rotacao",
+      "tx": {
+        "data": "01 0C",
+        "every_ms": 0
+      },
+      "rx": {
+        "prefix": "41 0C",
+        "min_length": 2
+      }
+    },
+    {
+      "id": "pid0d",
+      "description": "velocidade",
+      "tx": {
+        "data": "01 0D",
+        "every_ms": 0
+      },
+      "rx": {
+        "prefix": "41 0D",
+        "min_length": 1
+      }
+    },
+    {
+      "id": "pid10",
+      "description": "fluxo de ar (MAF)",
+      "tx": {
+        "data": "01 10",
+        "every_ms": 500
+      },
+      "rx": {
+        "prefix": "41 10",
+        "min_length": 2
+      }
+    },
+    {
+      "id": "pid0b",
+      "description": "pressao de admissao (MAP, turbo)",
+      "tx": {
+        "data": "01 0B",
+        "every_ms": 500
+      },
+      "rx": {
+        "prefix": "41 0B",
+        "min_length": 1
+      }
+    },
+    {
+      "id": "pid49",
+      "description": "pedal do acelerador D",
+      "tx": {
+        "data": "01 49",
+        "every_ms": 500
+      },
+      "rx": {
+        "prefix": "41 49",
+        "min_length": 1
+      }
+    },
+    {
+      "id": "pid04",
+      "description": "carga do motor",
+      "tx": {
+        "data": "01 04",
+        "every_ms": 500
+      },
+      "rx": {
+        "prefix": "41 04",
+        "min_length": 1
+      }
+    },
+    {
+      "id": "pid23",
+      "description": "pressao do rail (diesel)",
+      "tx": {
+        "data": "01 23",
+        "every_ms": 1000
+      },
+      "rx": {
+        "prefix": "41 23",
+        "min_length": 2
+      }
+    },
+    {
+      "id": "pid05",
+      "description": "temperatura do motor",
+      "tx": {
+        "data": "01 05",
+        "every_ms": 2000
+      },
+      "rx": {
+        "prefix": "41 05",
+        "min_length": 1
+      }
+    },
+    {
+      "id": "pid0f",
+      "description": "temperatura do ar",
+      "tx": {
+        "data": "01 0F",
+        "every_ms": 2000
+      },
+      "rx": {
+        "prefix": "41 0F",
+        "min_length": 1
+      }
+    },
+    {
+      "id": "pid2f",
+      "description": "nivel do tanque",
+      "tx": {
+        "data": "01 2F",
+        "every_ms": 5000
+      },
+      "rx": {
+        "prefix": "41 2F",
+        "min_length": 1
+      }
+    },
+    {
+      "id": "pid42",
+      "description": "tensao do modulo",
+      "tx": {
+        "data": "01 42",
+        "every_ms": 5000
+      },
+      "rx": {
+        "prefix": "41 42",
+        "min_length": 2
+      }
+    }
+  ],
+  "signals": [
+    {
+      "id": "rpm",
+      "message": "pid0c",
+      "byte": 0,
+      "bits": 16,
+      "factor": 0.25,
+      "offset": 0,
+      "unit": "rpm",
+      "decimals": 0,
+      "dashboard": true,
+      "name": "Rotação",
+      "short": "Rotação",
+      "min": 0,
+      "max": 5000,
+      "limits_source": "escala para diesel (estimativa), a conferir"
+    },
+    {
+      "id": "spd",
+      "message": "pid0d",
+      "byte": 0,
+      "bits": 8,
+      "factor": 1,
+      "offset": 0,
+      "unit": "km/h",
+      "decimals": 0,
+      "dashboard": true,
+      "name": "Velocidade",
+      "short": "Velocidade",
+      "min": 0,
+      "max": 200,
+      "limits_source": "padrão do display, a conferir"
+    },
+    {
+      "id": "maf",
+      "message": "pid10",
+      "byte": 0,
+      "bits": 16,
+      "factor": 0.01,
+      "offset": 0,
+      "unit": "g/s",
+      "decimals": 1,
+      "dashboard": false,
+      "name": "Fluxo de ar",
+      "short": "Fluxo de ar",
+      "min": 0,
+      "max": 250,
+      "limits_source": "escala para 2.8 turbo (estimativa), a conferir"
+    },
+    {
+      "id": "map",
+      "message": "pid0b",
+      "byte": 0,
+      "bits": 8,
+      "factor": 1,
+      "offset": 0,
+      "unit": "kPa",
+      "decimals": 0,
+      "dashboard": true,
+      "name": "Pressão de admissão (turbo)",
+      "short": "Coletor",
+      "min": 0,
+      "max": 255,
+      "limits_source": "limite do PID 0B (255 kPa)"
+    },
+    {
+      "id": "pedal",
+      "message": "pid49",
+      "byte": 0,
+      "bits": 8,
+      "factor": 0.392157,
+      "offset": 0,
+      "unit": "%",
+      "decimals": 0,
+      "dashboard": true,
+      "name": "Pedal do acelerador",
+      "short": "Pedal",
+      "min": 0,
+      "max": 100,
+      "limits_source": "padrão do display, a conferir"
+    },
+    {
+      "id": "load",
+      "message": "pid04",
+      "byte": 0,
+      "bits": 8,
+      "factor": 0.392157,
+      "offset": 0,
+      "unit": "%",
+      "decimals": 0,
+      "dashboard": false,
+      "name": "Carga do motor",
+      "short": "Carga",
+      "min": 0,
+      "max": 100,
+      "limits_source": "padrão do display, a conferir"
+    },
+    {
+      "id": "rail",
+      "message": "pid23",
+      "byte": 0,
+      "bits": 16,
+      "factor": 0.1,
+      "offset": 0,
+      "unit": "bar",
+      "decimals": 0,
+      "dashboard": false,
+      "name": "Pressão do rail (estudo)",
+      "short": "Rail",
+      "min": 0,
+      "max": 2500,
+      "limits_source": "escala common rail (estimativa), a conferir"
+    },
+    {
+      "id": "ect",
+      "message": "pid05",
+      "byte": 0,
+      "bits": 8,
+      "factor": 1,
+      "offset": -40,
+      "unit": "°C",
+      "decimals": 0,
+      "dashboard": true,
+      "name": "Temperatura do motor",
+      "short": "Temp. motor",
+      "min": 40,
+      "max": 120,
+      "alert_above": 105,
+      "limits_source": "padrão do display, a conferir"
+    },
+    {
+      "id": "iat",
+      "message": "pid0f",
+      "byte": 0,
+      "bits": 8,
+      "factor": 1,
+      "offset": -40,
+      "unit": "°C",
+      "decimals": 0,
+      "dashboard": false,
+      "name": "Temperatura do ar",
+      "short": "Ar admitido",
+      "min": -20,
+      "max": 80,
+      "limits_source": "padrão do display, a conferir"
+    },
+    {
+      "id": "fuelp",
+      "message": "pid2f",
+      "byte": 0,
+      "bits": 8,
+      "factor": 0.392157,
+      "offset": 0,
+      "unit": "%",
+      "decimals": 0,
+      "dashboard": true,
+      "name": "Nível do tanque",
+      "short": "Nível",
+      "min": 0,
+      "max": 100,
+      "limits_source": "padrão do display, a conferir"
+    },
+    {
+      "id": "fuel",
+      "message": "pid2f",
+      "byte": 0,
+      "bits": 8,
+      "factor": 0.235294,
+      "offset": 0,
+      "unit": "L",
+      "decimals": 0,
+      "dashboard": false,
+      "name": "Combustível no tanque",
+      "short": "Combustível",
+      "min": 0,
+      "max": 60,
+      "limits_source": "tanque de 60 L (autoo.com.br (Toro Volcano 2.0 diesel 2019) e fichacompleta.com.br (2021-2022), consulta em 18/12/2026)"
+    },
+    {
+      "id": "batt",
+      "message": "pid42",
+      "byte": 0,
+      "bits": 16,
+      "factor": 0.001,
+      "offset": 0,
+      "unit": "V",
+      "decimals": 1,
+      "dashboard": false,
+      "name": "Bateria (tensão do módulo, PID 42)",
+      "short": "Bateria",
+      "min": 10,
+      "max": 16,
+      "limits_source": "padrão do display, a conferir"
+    }
+  ],
+  "commands": [
+    {
+      "id": "read_dtc",
+      "label": "Ler códigos de falha",
+      "description": "OBD modo 03 (7DF -> 7E8..7EF)",
+      "tx": {
+        "data": "03"
+      },
+      "rx": {
+        "prefix": "43",
+        "timeout_ms": 300
+      },
+      "decode": "obd_dtc"
+    },
+    {
+      "id": "pids",
+      "label": "Descobrir os PIDs (modo 01)",
+      "description": "Pede 01 00, 01 20 .. 01 C0 e lista os PIDs que o carro responde (so leitura), para montar um perfil novo",
+      "tx": {
+        "data": "01 00"
+      },
+      "rx": {
+        "prefix": "41",
+        "timeout_ms": 300
+      },
+      "decode": "obd_pids"
+    }
+  ]
+}

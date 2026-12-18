@@ -1,0 +1,488 @@
+{
+  "schema": "nican.vehicle/v1",
+  "vehicle": {
+    "name": "Toyota Corolla 2009-2019 (flex) (ativo)",
+    "make": "Toyota",
+    "model": "Corolla",
+    "year": 2009,
+    "fuel": "flex"
+  },
+  "profile": {
+    "id": "toyota-corolla-2009-obd-ativo",
+    "revision": 1,
+    "verified": false,
+    "source": "Modo ATIVO: escuta e pede PIDs padrao SAE J1979 (modo 01) pelo 7DF, so com a rede falando e o motor girando (tx_gate). Inferido da norma OBD-II (ISO 15765-4); nada medido neste carro. Bitrate auto. Toyota usa CAN desde cedo (o Etios do repositorio, CAN 500k inferido); sem indicio de gateway nesta faixa. Tanque 60 L: fichacompleta.com.br (Corolla XEi 2.0 2012, 2015 e 2018) e autoo.com.br (2017), consulta em 18/12/2026 [fato de terceiros]. CAN 11 bits 500k: estimativa. Sem ID de fabricante. Servicos 01 e 03 (leitura). Par: toyota-corolla-2009-obd-passivo."
+  },
+  "protocol": {
+    "bus": "CAN",
+    "standard": "ISO 15765-4 (CAN 11 bits, 7DF -> 7E8..7EF), estimativa; bitrate a confirmar no carro",
+    "can": {
+      "bitrate": "auto",
+      "id_bits": 11,
+      "transport": "raw",
+      "tx_id": "7DF",
+      "rx_id": "7E8",
+      "rx_mask": "7F8",
+      "padding": "00"
+    },
+    "session": {
+      "silent_ms": 3000
+    }
+  },
+  "safe_rules": {
+    "check_services": true,
+    "allowed_services": [
+      "01",
+      "03"
+    ]
+  },
+  "wake_probe": {
+    "run": "listen",
+    "awake_if": "any_rx",
+    "timeout_ms": 300,
+    "every_s": 60
+  },
+  "tx_gate": {
+    "signal": "rpm",
+    "above": 400,
+    "retry_s": 30,
+    "max_retries": 10,
+    "battery_rise": true,
+    "battery_rise_v": 0.5
+  },
+  "messages": [
+    {
+      "id": "pid0c",
+      "description": "rotacao",
+      "tx": {
+        "data": "01 0C",
+        "every_ms": 0
+      },
+      "rx": {
+        "prefix": "41 0C",
+        "min_length": 2
+      }
+    },
+    {
+      "id": "pid0d",
+      "description": "velocidade",
+      "tx": {
+        "data": "01 0D",
+        "every_ms": 0
+      },
+      "rx": {
+        "prefix": "41 0D",
+        "min_length": 1
+      }
+    },
+    {
+      "id": "pid10",
+      "description": "fluxo de ar (MAF)",
+      "tx": {
+        "data": "01 10",
+        "every_ms": 0
+      },
+      "rx": {
+        "prefix": "41 10",
+        "min_length": 2
+      }
+    },
+    {
+      "id": "pid0b",
+      "description": "pressao de admissao (MAP)",
+      "tx": {
+        "data": "01 0B",
+        "every_ms": 500
+      },
+      "rx": {
+        "prefix": "41 0B",
+        "min_length": 1
+      }
+    },
+    {
+      "id": "pid11",
+      "description": "borboleta",
+      "tx": {
+        "data": "01 11",
+        "every_ms": 500
+      },
+      "rx": {
+        "prefix": "41 11",
+        "min_length": 1
+      }
+    },
+    {
+      "id": "pid04",
+      "description": "carga do motor",
+      "tx": {
+        "data": "01 04",
+        "every_ms": 500
+      },
+      "rx": {
+        "prefix": "41 04",
+        "min_length": 1
+      }
+    },
+    {
+      "id": "pid06",
+      "description": "correcao curta banco 1",
+      "tx": {
+        "data": "01 06",
+        "every_ms": 500
+      },
+      "rx": {
+        "prefix": "41 06",
+        "min_length": 1
+      }
+    },
+    {
+      "id": "pid07",
+      "description": "correcao longa banco 1",
+      "tx": {
+        "data": "01 07",
+        "every_ms": 2000
+      },
+      "rx": {
+        "prefix": "41 07",
+        "min_length": 1
+      }
+    },
+    {
+      "id": "pid05",
+      "description": "temperatura do motor",
+      "tx": {
+        "data": "01 05",
+        "every_ms": 2000
+      },
+      "rx": {
+        "prefix": "41 05",
+        "min_length": 1
+      }
+    },
+    {
+      "id": "pid0f",
+      "description": "temperatura do ar",
+      "tx": {
+        "data": "01 0F",
+        "every_ms": 2000
+      },
+      "rx": {
+        "prefix": "41 0F",
+        "min_length": 1
+      }
+    },
+    {
+      "id": "pid2f",
+      "description": "nivel do tanque",
+      "tx": {
+        "data": "01 2F",
+        "every_ms": 5000
+      },
+      "rx": {
+        "prefix": "41 2F",
+        "min_length": 1
+      }
+    },
+    {
+      "id": "pid52",
+      "description": "% de alcool (flex; muitos carros nao respondem: aí o consumo usa gasolina)",
+      "tx": {
+        "data": "01 52",
+        "every_ms": 5000
+      },
+      "rx": {
+        "prefix": "41 52",
+        "min_length": 1
+      }
+    },
+    {
+      "id": "pid42",
+      "description": "tensao do modulo",
+      "tx": {
+        "data": "01 42",
+        "every_ms": 5000
+      },
+      "rx": {
+        "prefix": "41 42",
+        "min_length": 2
+      }
+    }
+  ],
+  "signals": [
+    {
+      "id": "rpm",
+      "message": "pid0c",
+      "byte": 0,
+      "bits": 16,
+      "factor": 0.25,
+      "offset": 0,
+      "unit": "rpm",
+      "decimals": 0,
+      "dashboard": true,
+      "name": "Rotação",
+      "short": "Rotação",
+      "min": 0,
+      "max": 8000,
+      "alert_above": 6500,
+      "limits_source": "padrão do display, a conferir"
+    },
+    {
+      "id": "spd",
+      "message": "pid0d",
+      "byte": 0,
+      "bits": 8,
+      "factor": 1,
+      "offset": 0,
+      "unit": "km/h",
+      "decimals": 0,
+      "dashboard": true,
+      "name": "Velocidade",
+      "short": "Velocidade",
+      "min": 0,
+      "max": 220,
+      "limits_source": "padrão do display, a conferir"
+    },
+    {
+      "id": "maf",
+      "message": "pid10",
+      "byte": 0,
+      "bits": 16,
+      "factor": 0.01,
+      "offset": 0,
+      "unit": "g/s",
+      "decimals": 1,
+      "dashboard": false,
+      "name": "Fluxo de ar",
+      "short": "Fluxo de ar",
+      "min": 0,
+      "max": 60,
+      "limits_source": "padrão do display, a conferir"
+    },
+    {
+      "id": "map",
+      "message": "pid0b",
+      "byte": 0,
+      "bits": 8,
+      "factor": 1,
+      "offset": 0,
+      "unit": "kPa",
+      "decimals": 0,
+      "dashboard": false,
+      "name": "Pressão de admissão",
+      "short": "Coletor",
+      "min": 0,
+      "max": 110,
+      "limits_source": "padrão do display, a conferir"
+    },
+    {
+      "id": "tps",
+      "message": "pid11",
+      "byte": 0,
+      "bits": 8,
+      "factor": 0.392157,
+      "offset": 0,
+      "unit": "%",
+      "decimals": 0,
+      "dashboard": true,
+      "name": "Borboleta",
+      "short": "Borboleta",
+      "min": 0,
+      "max": 100,
+      "limits_source": "padrão do display, a conferir"
+    },
+    {
+      "id": "load",
+      "message": "pid04",
+      "byte": 0,
+      "bits": 8,
+      "factor": 0.392157,
+      "offset": 0,
+      "unit": "%",
+      "decimals": 0,
+      "dashboard": false,
+      "name": "Carga do motor",
+      "short": "Carga",
+      "min": 0,
+      "max": 100,
+      "limits_source": "padrão do display, a conferir"
+    },
+    {
+      "id": "stft",
+      "message": "pid06",
+      "byte": 0,
+      "bits": 8,
+      "factor": 0.78125,
+      "offset": -100,
+      "unit": "%",
+      "decimals": 1,
+      "dashboard": false,
+      "name": "Correção curta (banco 1)",
+      "short": "Corr. curta",
+      "min": -25,
+      "max": 25,
+      "limits_source": "padrão do display, a conferir"
+    },
+    {
+      "id": "ltft",
+      "message": "pid07",
+      "byte": 0,
+      "bits": 8,
+      "factor": 0.78125,
+      "offset": -100,
+      "unit": "%",
+      "decimals": 1,
+      "dashboard": false,
+      "name": "Correção longa (banco 1)",
+      "short": "Corr. longa",
+      "min": -25,
+      "max": 25,
+      "limits_source": "padrão do display, a conferir"
+    },
+    {
+      "id": "ect",
+      "message": "pid05",
+      "byte": 0,
+      "bits": 8,
+      "factor": 1,
+      "offset": -40,
+      "unit": "°C",
+      "decimals": 0,
+      "dashboard": true,
+      "name": "Temperatura do motor",
+      "short": "Temp. motor",
+      "min": 40,
+      "max": 120,
+      "alert_above": 105,
+      "limits_source": "padrão do display, a conferir"
+    },
+    {
+      "id": "iat",
+      "message": "pid0f",
+      "byte": 0,
+      "bits": 8,
+      "factor": 1,
+      "offset": -40,
+      "unit": "°C",
+      "decimals": 0,
+      "dashboard": false,
+      "name": "Temperatura do ar",
+      "short": "Ar admitido",
+      "min": -20,
+      "max": 80,
+      "limits_source": "padrão do display, a conferir"
+    },
+    {
+      "id": "fuelp",
+      "message": "pid2f",
+      "byte": 0,
+      "bits": 8,
+      "factor": 0.392157,
+      "offset": 0,
+      "unit": "%",
+      "decimals": 0,
+      "dashboard": true,
+      "name": "Nível do tanque",
+      "short": "Nível",
+      "min": 0,
+      "max": 100,
+      "limits_source": "padrão do display, a conferir"
+    },
+    {
+      "id": "fuel",
+      "message": "pid2f",
+      "byte": 0,
+      "bits": 8,
+      "factor": 0.235294,
+      "offset": 0,
+      "unit": "L",
+      "decimals": 0,
+      "dashboard": false,
+      "name": "Combustível no tanque",
+      "short": "Combustível",
+      "min": 0,
+      "max": 60,
+      "limits_source": "tanque de 60 L (fichacompleta.com.br (Corolla XEi 2.0 2012, 2015 e 2018) e autoo.com.br (2017), consulta em 18/12/2026)"
+    },
+    {
+      "id": "eth",
+      "message": "pid52",
+      "byte": 0,
+      "bits": 8,
+      "factor": 0.392157,
+      "offset": 0,
+      "unit": "%",
+      "decimals": 0,
+      "dashboard": false,
+      "name": "Álcool no combustível",
+      "short": "Álcool",
+      "min": 0,
+      "max": 100,
+      "limits_source": "padrão do display, a conferir"
+    },
+    {
+      "id": "batt",
+      "message": "pid42",
+      "byte": 0,
+      "bits": 16,
+      "factor": 0.001,
+      "offset": 0,
+      "unit": "V",
+      "decimals": 1,
+      "dashboard": false,
+      "name": "Bateria (tensão do módulo, PID 42)",
+      "short": "Bateria",
+      "min": 10,
+      "max": 16,
+      "limits_source": "padrão do display, a conferir"
+    }
+  ],
+  "consumption": {
+    "speed_kmh": "spd",
+    "engine_running": {
+      "signal": "rpm",
+      "above": 250
+    },
+    "fuel_rate": {
+      "method": "air_flow",
+      "air_gs": "maf",
+      "ethanol_pct": "eth",
+      "trims_pct": [
+        "stft",
+        "ltft"
+      ],
+      "gasoline_air_g_per_l": 9675,
+      "ethanol_air_g_per_l": 6796
+    },
+    "tank_liters": "fuel",
+    "average_window_km": 100,
+    "segment_km": 5
+  },
+  "commands": [
+    {
+      "id": "read_dtc",
+      "label": "Ler códigos de falha",
+      "description": "OBD modo 03 (7DF -> 7E8..7EF)",
+      "tx": {
+        "data": "03"
+      },
+      "rx": {
+        "prefix": "43",
+        "timeout_ms": 300
+      },
+      "decode": "obd_dtc"
+    },
+    {
+      "id": "pids",
+      "label": "Descobrir os PIDs (modo 01)",
+      "description": "Pede 01 00, 01 20 .. 01 C0 e lista os PIDs que o carro responde (so leitura), para montar um perfil novo",
+      "tx": {
+        "data": "01 00"
+      },
+      "rx": {
+        "prefix": "41",
+        "timeout_ms": 300
+      },
+      "decode": "obd_pids"
+    }
+  ]
+}
