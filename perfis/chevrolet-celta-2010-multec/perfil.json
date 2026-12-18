@@ -1,0 +1,135 @@
+{
+  "schema": "nican.vehicle/v1",
+  "vehicle": {
+    "name": "Chevrolet Celta 1.0 VHC-E Flex",
+    "make": "Chevrolet",
+    "model": "Celta",
+    "year": 2010,
+    "engine": "1.0 VHC-E",
+    "fuel": "flex",
+    "ecu": "Delphi Multec H"
+  },
+  "profile": {
+    "id": "chevrolet-celta-2010-multec",
+    "revision": 9,
+    "verified": true,
+    "source": "medido no Celta 2009/2010 (docs/KWP2000.md, CAN_DISP v1.11)"
+  },
+  "protocol": {
+    "bus": "KLINE",
+    "standard": "ISO14230 (KWP2000), fast init",
+    "line": { "baud": 10400, "format": "8N1", "echo": true, "p4_ms": 6 },
+    "frame": {
+      "tx_header": { "functional": "C0+LEN 33 F1", "physical": "80+LEN 11 F1" },
+      "default_header": "functional",
+      "checksum": "sum8",
+      "rx_length": { "byte": 0, "mask": "3F", "zero_means_next_byte": true },
+      "rx_addresses": { "count": 2, "present_if_mask": "C0" }
+    },
+    "timing": { "p2_max_ms": 150, "p3_min_ms": 60, "gap_ms": 23 },
+    "init": [
+      { "do": "idle", "ms": 300 },
+      { "do": "pulse", "low_ms": 25, "high_ms": 25 },
+      { "do": "send", "data": "81" },
+      { "do": "expect", "data": "C1", "timeout_ms": 150 }
+    ],
+    "keepalive": { "data": "3E", "every_ms": 2000 },
+    "session": { "max_failures": 3, "retry_ms": 5500 }
+  },
+  "safe_rules": {
+    "check_services": true,
+    "allowed_services": ["81", "01", "03", "09", "18", "1A", "21", "22", "3E"],
+    "allowed_21": [1, 16]
+  },
+  "wake_probe": {
+    "run": "init",
+    "awake_if": "any_rx",
+    "timeout_ms": 100,
+    "every_s": 60
+  },
+  "messages": [
+    {
+      "id": "blk2101",
+      "description": "Bloco principal de dados da ECU (104 bytes)",
+      "tx": { "data": "21 01", "header": "physical", "every_ms": 0 },
+      "rx": { "prefix": "61 01", "min_length": 104, "timeout_ms": 150 }
+    },
+    {
+      "id": "pid01",
+      "description": "OBD modo 01 PID 01: luz de injeção e número de falhas. A cada 15 s (rev 9): a luz de injeção demora até 15 s a aparecer, para não atrasar o bloco 21 01",
+      "tx": { "data": "01 01", "header": "functional", "every_ms": 15000 },
+      "rx": { "prefix": "41 01", "min_length": 4, "timeout_ms": 150 }
+    },
+    {
+      "id": "pid04",
+      "description": "Carga do motor (PID 04 lido pelo serviço 22), fora do painel: a cada 30 s (rev 9)",
+      "tx": { "data": "22 00 04", "header": "physical", "every_ms": 30000 },
+      "rx": { "prefix": "62 00 04", "min_length": 1, "timeout_ms": 150 }
+    }
+  ],
+  "signals": [
+    { "id": "rpm",   "message": "blk2101", "byte": 32, "bits": 16, "factor": 0.25,       "offset": 0,    "unit": "rpm",  "decimals": 0, "dashboard": true,  "name": "Rotação", "short": "Rotação", "min": 0, "max": 8000, "alert_above": 6500, "limits_source": "padrão do display, a conferir" },
+    { "id": "spd",   "message": "blk2101", "byte": 36, "bits": 8,  "factor": 1,          "offset": 0,    "unit": "km/h", "decimals": 0, "dashboard": true,  "name": "Velocidade", "short": "Velocidade", "min": 0, "max": 220, "limits_source": "padrão do display, a conferir" },
+    { "id": "ect",   "message": "blk2101", "byte": 39, "bits": 8,  "factor": 1,          "offset": -40,  "unit": "°C",   "decimals": 0, "dashboard": true,  "name": "Temp. do motor", "short": "Temp. motor", "min": 40, "max": 120, "alert_above": 105, "limits_source": "padrão do display, a conferir" },
+    { "id": "iat",   "message": "blk2101", "byte": 41, "bits": 8,  "factor": 1,          "offset": -40,  "unit": "°C",   "decimals": 0, "dashboard": true,  "name": "Temp. do ar admitido", "short": "Ar admitido", "min": -20, "max": 80, "limits_source": "padrão do display, a conferir" },
+    { "id": "batt",  "message": "blk2101", "byte": 31, "bits": 8,  "factor": 0.1,        "offset": 0,    "unit": "V",    "decimals": 1, "dashboard": true,  "name": "Bateria", "short": "Bateria", "min": 10, "max": 16, "limits_source": "padrão do display, a conferir" },
+    { "id": "map",   "message": "blk2101", "byte": 47, "bits": 8,  "factor": 1,          "offset": 0,    "unit": "kPa",  "decimals": 0, "dashboard": true,  "name": "Pressão do coletor", "short": "Coletor", "min": 0, "max": 110, "limits_source": "padrão do display, a conferir" },
+    { "id": "tps",   "message": "blk2101", "byte": 55, "bits": 8,  "factor": 0.39215686, "offset": 0,    "unit": "%",    "decimals": 0, "dashboard": true,  "name": "Posição da borboleta", "short": "Borboleta", "min": 0, "max": 100, "limits_source": "padrão do display, a conferir" },
+    { "id": "pedal", "message": "blk2101", "byte": 51, "bits": 8,  "factor": 0.39215686, "offset": 0,    "unit": "%",    "decimals": 0, "dashboard": true,  "name": "Pedal do acelerador" },
+    { "id": "adv",   "message": "blk2101", "byte": 66, "bits": 8,  "factor": 0.5,        "offset": -64,  "unit": "°",    "decimals": 0, "dashboard": true,  "name": "Avanço de ignição", "short": "Avanço", "min": -10, "max": 50, "limits_source": "padrão do display, a conferir" },
+    { "id": "o2",    "message": "blk2101", "byte": 85, "bits": 8,  "factor": 0.005,      "offset": 0,    "unit": "V",    "decimals": 2, "dashboard": true,  "name": "Sonda lambda 1", "short": "Sonda 1", "min": 0, "max": 1, "limits_source": "padrão do display, a conferir" },
+    { "id": "o2b",   "message": "blk2101", "byte": 86, "bits": 8,  "factor": 0.005,      "offset": 0,    "unit": "V",    "decimals": 2, "dashboard": true,  "name": "Sonda lambda 2" },
+    { "id": "stft",  "message": "blk2101", "byte": 83, "bits": 8,  "factor": 0.78125,    "offset": -100, "unit": "%",    "decimals": 0, "dashboard": true,  "name": "Correção curta (sonda)", "short": "Corr. curta", "min": -25, "max": 25, "limits_source": "padrão do display, a conferir" },
+    { "id": "ltft",  "message": "blk2101", "byte": 92, "bits": 8,  "factor": 0.78125,    "offset": -100, "unit": "%",    "decimals": 1, "dashboard": true,  "name": "Correção longa (sonda)", "short": "Corr. longa", "min": -25, "max": 25, "limits_source": "padrão do display, a conferir" },
+    { "id": "brake", "message": "blk2101", "byte": 29, "bit": 3, "bits": 2, "type": "bool", "states": { "0": "solto", "1": "pisado" }, "dashboard": true, "name": "Freio" },
+    { "id": "running", "message": "blk2101", "byte": 23, "bit": 4, "bits": 1, "type": "bool", "states": { "0": "parado", "1": "girando" }, "dashboard": false, "name": "Motor girando" },
+    { "id": "idle",  "message": "blk2101", "byte": 34, "bits": 8,  "factor": 12.5,       "offset": 0,    "unit": "rpm",  "decimals": 0, "dashboard": false, "name": "Marcha lenta desejada" },
+    { "id": "ectv",  "message": "blk2101", "byte": 38, "bits": 8,  "factor": 0.01960784, "offset": 0,    "unit": "V",    "decimals": 2, "dashboard": false, "name": "Sensor temp. do motor" },
+    { "id": "iatv",  "message": "blk2101", "byte": 40, "bits": 8,  "factor": 0.01960784, "offset": 0,    "unit": "V",    "decimals": 2, "dashboard": false, "name": "Sensor temp. do ar" },
+    { "id": "mapv",  "message": "blk2101", "byte": 46, "bits": 8,  "factor": 0.01960784, "offset": 0,    "unit": "V",    "decimals": 2, "dashboard": false, "name": "Sensor MAP" },
+    { "id": "tps1",  "message": "blk2101", "byte": 52, "bits": 8,  "factor": 0.01960784, "offset": 0,    "unit": "V",    "decimals": 2, "dashboard": false, "name": "Borboleta pista 1" },
+    { "id": "app1",  "message": "blk2101", "byte": 48, "bits": 8,  "factor": 0.01960784, "offset": 0,    "unit": "V",    "decimals": 2, "dashboard": false, "name": "Pedal sensor 1" },
+    { "id": "app2",  "message": "blk2101", "byte": 49, "bits": 8,  "factor": 0.01960784, "offset": 0,    "unit": "V",    "decimals": 2, "dashboard": false, "name": "Pedal sensor 2" },
+    { "id": "fuel",  "message": "blk2101", "byte": 62, "bits": 8,  "factor": 0.33333333, "offset": 0,    "unit": "L",    "decimals": 0, "dashboard": false, "name": "Combustível no tanque", "short": "Combustível", "min": 0, "max": 54, "alert_below": 7, "limits_source": "tanque de 54 L; reserva ~7 L medida no log (docs/KWP2000.md)" },
+    { "id": "air",   "message": "blk2101", "byte": 44, "bits": 16, "factor": 0.01,       "offset": 0,    "unit": "g/s",  "decimals": 1, "dashboard": false, "name": "Fluxo de ar (calculado)" },
+    { "id": "flex",  "message": "blk2101", "byte": 103, "bits": 8, "factor": 0.39215686, "offset": 0,    "unit": "%",    "decimals": 0, "dashboard": false, "name": "Álcool (aprendizado flex)", "short": "Álcool", "min": 0, "max": 100, "limits_source": "padrão do display, a conferir" },
+    { "id": "d65",   "message": "blk2101", "byte": 65, "bits": 8,  "factor": 1,          "offset": 0,    "unit": "",     "decimals": 0, "dashboard": false, "name": "d65 (segue o MAP, sem nome)" },
+    { "id": "load",  "message": "pid04",   "byte": 0,  "bits": 8,  "factor": 0.39215686, "offset": 0,    "unit": "%",    "decimals": 0, "dashboard": false, "name": "Carga do motor" },
+    { "id": "mil",   "message": "pid01",   "byte": 0, "bit": 7, "bits": 1, "type": "bool", "states": { "0": "apagada", "1": "acesa" }, "dashboard": true, "name": "Luz de injeção" },
+    { "id": "ndtc",  "message": "pid01",   "byte": 0, "bit": 0, "bits": 7, "factor": 1, "offset": 0, "unit": "", "decimals": 0, "dashboard": false, "name": "Códigos de falha gravados" }
+  ],
+  "consumption": {
+    "description": "Consumo estimado pelo ar calculado pela ECU (sem medidor de combustível). Constantes: gasolina C 0,750 kg/L x AFR 12,9; álcool hidratado 0,809 kg/L x AFR 8,4 (docs/KWP2000.md 1.10).",
+    "speed_kmh": "spd",
+    "engine_running": { "signal": "rpm", "above": 250 },
+    "fuel_rate": {
+      "method": "air_flow",
+      "air_gs": "air",
+      "ethanol_pct": "flex",
+      "trims_pct": ["stft", "ltft"],
+      "gasoline_air_g_per_l": 9675,
+      "ethanol_air_g_per_l": 6796
+    },
+    "tank_liters": "fuel",
+    "average_window_km": 100,
+    "segment_km": 5
+  },
+  "commands": [
+    {
+      "id": "read_dtc",
+      "label": "Ler códigos de falha",
+      "description": "KWP2000 18 00 FF 00: todas as falhas gravadas, inclusive as que não acendem a luz (o modo 03 não mostra a P0460 da boia)",
+      "tx": { "data": "18 00 FF 00", "header": "physical" },
+      "rx": { "prefix": "58", "timeout_ms": 300 },
+      "decode": "kwp_dtc"
+    },
+    {
+      "id": "clear_dtc",
+      "label": "Apagar códigos de falha",
+      "tx": { "data": "04", "header": "functional" },
+      "rx": { "prefix": "44", "timeout_ms": 300 },
+      "confirm": "Apagar os códigos de falha e a luz de injeção? Só com o motor desligado.",
+      "requires": "engine_off"
+    }
+  ]
+}

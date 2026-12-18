@@ -1,0 +1,92 @@
+{
+  "schema": "nican.vehicle/v1",
+  "vehicle": {
+    "name": "Ford Focus MK2.5 - só escuta (rascunho)",
+    "make": "Ford",
+    "model": "Focus MK2.5 (C307)",
+    "year": 2010,
+    "engine": "1.6 Sigma flex",
+    "transmission": "manual"
+  },
+  "profile": {
+    "id": "ford-focus-mk25-hscan",
+    "revision": 7,
+    "source": "RASCUNHO para o 1o teste no carro. So escuta: nada e enviado (so o botao de ler falhas). Versao com PIDs: focus_mk25_pids.json. IDs e escalas de capturas reais de um Focus MK2 europeu 2007 (rusEFI), conferidos com a planilha do Mazda3 2a geracao (mesma plataforma C1, mesmos IDs); rev 5 (17/12/2026): 1o log real do nosso Focus: rotacao (788 na lenta), temperatura (78 C) e tanque (48,75 L, painel 48) bateram; o 4B0 nao chegou; rev 6: tanque com barra (0 a 55 L) e nomes curtos para caber na lista do display; rev 7: secao consumption pelo contador de combustivel (0x420 byte 2, fuelc) SEM ml_per_count: o firmware so conta (fcnt) ate calibrar no abastecimento, docs/CONSUMO_CONTADOR.md; nome do tanque curto (Combustivel). Ver docs/FORD_FOCUS_MK25.md"
+  },
+  "protocol": {
+    "bus": "CAN",
+    "standard": "HS-CAN (ISO 11898) nos pinos 6/14, so escuta",
+    "can": {
+      "bitrate": 500000,
+      "id_bits": 11,
+      "transport": "raw"
+    },
+    "session": {
+      "silent_ms": 3000
+    }
+  },
+  "safe_rules": {
+    "check_services": true,
+    "allowed_services": [
+      "01",
+      "03"
+    ]
+  },
+  "wake_probe": {
+    "run": "listen",
+    "awake_if": "any_rx",
+    "timeout_ms": 300,
+    "every_s": 60
+  },
+  "messages": [
+    { "id": "pcm201", "description": "PCM, ~10 ms: rotacao, velocidade, pedal", "rx": { "can_id": "201", "min_length": 8 } },
+    { "id": "pcm420", "description": "PCM, ~100 ms: temperatura do motor e contadores (distancia, combustivel)", "rx": { "can_id": "420", "min_length": 3 } },
+    { "id": "abs4b0", "description": "ABS, ~10 ms: velocidade de cada roda", "rx": { "can_id": "4B0", "min_length": 8 } },
+    { "id": "m430",   "description": "~100 ms: nivel do tanque", "rx": { "can_id": "430", "min_length": 2 } },
+    { "id": "m433",   "description": "~150 ms: portas, freio de mao (estudo)", "rx": { "can_id": "433", "min_length": 8 } },
+    { "id": "m231",   "description": "~10 ms: marcha (estudo)", "rx": { "can_id": "231", "min_length": 7 } }
+  ],
+  "signals": [
+    { "id": "rpm",   "message": "pcm201", "byte": 0, "bits": 16, "factor": 1,    "offset": 0,    "unit": "rpm",  "decimals": 0, "dashboard": true,  "name": "Rotação", "short": "Rotação", "min": 0, "max": 8000, "alert_above": 6500, "limits_source": "padrão do display, a conferir" },
+    { "id": "spd",   "message": "pcm201", "byte": 4, "bits": 16, "factor": 0.01, "offset": 0,    "unit": "km/h", "decimals": 0, "dashboard": true,  "name": "Velocidade", "short": "Velocidade", "min": 0, "max": 220, "limits_source": "padrão do display, a conferir" },
+    { "id": "pedal", "message": "pcm201", "byte": 6, "bits": 8,  "factor": 0.5,  "offset": 0,    "unit": "%",    "decimals": 0, "dashboard": true,  "name": "Pedal do acelerador", "short": "Acelerador", "min": 0, "max": 100, "limits_source": "padrão do display, a conferir" },
+    { "id": "ect",   "message": "pcm420", "byte": 0, "bits": 8,  "factor": 1,    "offset": -40,  "unit": "°C",   "decimals": 0, "dashboard": true,  "name": "Temp. do motor", "short": "Temp. motor", "min": 40, "max": 120, "alert_above": 105, "limits_source": "padrão do display, a conferir; água ou óleo ainda em estudo" },
+    { "id": "whfl",  "message": "abs4b0", "byte": 0, "bits": 16, "factor": 0.01, "offset": -100, "unit": "km/h", "decimals": 1, "dashboard": false, "name": "Roda dianteira esq." },
+    { "id": "whfr",  "message": "abs4b0", "byte": 2, "bits": 16, "factor": 0.01, "offset": -100, "unit": "km/h", "decimals": 1, "dashboard": false, "name": "Roda dianteira dir." },
+    { "id": "whrl",  "message": "abs4b0", "byte": 4, "bits": 16, "factor": 0.01, "offset": -100, "unit": "km/h", "decimals": 1, "dashboard": false, "name": "Roda traseira esq." },
+    { "id": "whrr",  "message": "abs4b0", "byte": 6, "bits": 16, "factor": 0.01, "offset": -100, "unit": "km/h", "decimals": 1, "dashboard": false, "name": "Roda traseira dir." },
+    { "id": "distc", "message": "pcm420", "byte": 1, "bits": 8,  "factor": 1,    "offset": 0,    "unit": "",     "decimals": 0, "dashboard": false, "name": "Cont. distância", "limits_source": "estudo" },
+    { "id": "fuelc", "message": "pcm420", "byte": 2, "bits": 8,  "factor": 1,    "offset": 0,    "unit": "",     "decimals": 0, "dashboard": false, "name": "Cont. combustível", "limits_source": "estudo" },
+    { "id": "fuel",  "message": "m430",   "byte": 0, "bits": 8,  "factor": 0.25, "offset": 0,    "unit": "L",    "decimals": 1, "dashboard": true,  "name": "Combustível", "short": "Combustível", "min": 0, "max": 55, "limits_source": "1 ponto conferido (17/12): 48,75 L com o painel em 48; max = tanque de 55 L do Focus, a conferir" },
+    { "id": "fuelr", "message": "m430",   "byte": 1, "bits": 8,  "factor": 1,    "offset": 0,    "unit": "",     "decimals": 0, "dashboard": false, "name": "Boia (bruto)", "limits_source": "estudo" },
+    { "id": "doors", "message": "m433",   "byte": 0, "bits": 8,  "factor": 1,    "offset": 0,    "unit": "",     "decimals": 0, "dashboard": false, "name": "Portas (bits)", "limits_source": "estudo" },
+    { "id": "cabin", "message": "m433",   "byte": 2, "bits": 8,  "factor": 0.25, "offset": 3.5,  "unit": "°C",   "decimals": 1, "dashboard": false, "name": "Temp. cabine", "limits_source": "estudo" },
+    { "id": "b433",  "message": "m433",   "byte": 3, "bits": 8,  "factor": 1,    "offset": 0,    "unit": "",     "decimals": 0, "dashboard": false, "name": "Freio mão/ré (bits)", "limits_source": "estudo" },
+    { "id": "gear",  "message": "m231",   "byte": 0, "bits": 8,  "factor": 1,    "offset": 0,    "unit": "",     "decimals": 0, "dashboard": false, "name": "Marcha (código)", "limits_source": "estudo" }
+  ],
+  "consumption": {
+    "speed_kmh": "spd",
+    "tank_liters": "fuel",
+    "fuel_rate": { "method": "counter", "counter": "fuelc", "wrap": 256 },
+    "average_window_km": 100,
+    "segment_km": 5
+  },
+  "commands": [
+    {
+      "id": "read_dtc",
+      "label": "Ler códigos de falha",
+      "description": "OBD modo 03 pelo CAN (7DF -> 7E8..7EF), padrao ISO 15765-4",
+      "tx": { "data": "03" },
+      "rx": { "prefix": "43", "timeout_ms": 300 },
+      "decode": "obd_dtc"
+    },
+    {
+      "id": "pids",
+      "label": "Descobrir os PIDs (modo 01)",
+      "description": "Pede 01 00, 01 20 .. 01 C0 e lista os PIDs que o carro responde (so leitura), para montar um perfil novo",
+      "tx": { "data": "01 00" },
+      "rx": { "prefix": "41", "timeout_ms": 300 },
+      "decode": "obd_pids"
+    }
+  ]
+}
